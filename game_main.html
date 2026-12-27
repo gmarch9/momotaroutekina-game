@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>タイトル</title>
+  <style>
+    @font-face {
+      font-family: 'PixelMplus10-Regular';
+      src: url('PixelMplus-20130602/PixelMplus-20130602/PixelMplus10-Regular.ttf') format('truetype');
+      font-style: normal;
+      font-weight: 400;
+      font-display: block;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
+    body { color: #fff; font-family: PixelMplus10-Regular, sans-serif; }
+    .screen {
+      position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+      width: 100%; height: 100%; height: 100dvh; background: #000;
+    }
+    .screen.active { display: flex; }
+    .art {
+      display: block; width: 100%; height: 100%; object-fit: contain;
+    }
+    #openingImage { opacity: 0; }
+    #openingImage.fade-in { animation: fade-in 1s linear forwards; }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    [hidden] { display: none !important; }
+    .pixel-text { font-family: PixelMplus10-Regular, sans-serif; font-size: calc(1em * 2 / 3); }
+    .control {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      border: 0; padding: 0; color: #fff; background: transparent; font: inherit;
+      font-size: clamp(16px, 4vw, 28px); cursor: pointer; touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #continueButton {
+      inset: auto auto max(6vh, env(safe-area-inset-bottom, 0px) + 24px) 50%;
+      transform: translateX(-50%); white-space: nowrap; font-size: clamp(calc(22px * 2 / 3), calc(5vw * 2 / 3), calc(38px * 2 / 3));
+      padding: 12px 22px;
+    }
+  </style>
+</head>
+<body>
+  <main id="titleFlow">
+    <section id="startScreen" class="screen active" aria-label="スタート画面">
+      <button id="startButton" class="control pixel-text" type="button">はじめる</button>
+    </section>
+    <section id="openingScreen" class="screen" aria-label="オープニング">
+      <img id="openingImage" class="art" src="桃太郎と犬猿雉画像.png" alt="">
+    </section>
+    <section id="titleScreen" class="screen" aria-label="タイトル">
+      <img class="art" src="タイトル画像.jpeg" alt="">
+      <button id="continueButton" class="control pixel-text" type="button" hidden>▷スタート</button>
+    </section>
+  </main>
+  <main id="sceneOne" class="screen" aria-label="１場面">
+    <span class="pixel-text">１場面</span>
+  </main>
+
+  <audio id="openingAudio" src="オープニング効果音.mp3" preload="auto"></audio>
+  <audio id="titleAudio" src="タイトルBGM.mp3" preload="auto" loop></audio>
+
+  <script>
+    (() => {
+      const startScreen = document.getElementById('startScreen');
+      const openingScreen = document.getElementById('openingScreen');
+      const titleScreen = document.getElementById('titleScreen');
+      const sceneOne = document.getElementById('sceneOne');
+      const openingImage = document.getElementById('openingImage');
+      const startButton = document.getElementById('startButton');
+      const continueButton = document.getElementById('continueButton');
+      const openingAudio = document.getElementById('openingAudio');
+      const titleAudio = document.getElementById('titleAudio');
+      let begun = false;
+function show(screen) {
+        document.querySelectorAll('.screen').forEach(item => item.classList.remove('active'));
+        screen.classList.add('active');
+      }
+
+      function reportAudio(label, promise) {
+        if (!promise || typeof promise.then !== 'function') {
+          console.warn(`[音声] ${label}: 再生要求の結果を取得できません`);
+          return;
+        }
+        return promise.then(() => console.info(`[音声] ${label}: 再生開始`))
+          .catch(error => {
+            console.error(`[音声] ${label}: 再生失敗`, error);
+            return false;
+          });
+      }
+
+      function beginTitle() {
+        if (begun) return;
+        begun = true;
+        show(openingScreen);
+        openingImage.classList.remove('fade-in');
+        void openingImage.offsetWidth;
+        openingImage.classList.add('fade-in');
+        reportAudio('オープニング効果音', openingAudio.play()).then(result => {
+          if (result === false) showTitle();
+        });
+      }
+
+      function showTitle() {
+        show(titleScreen);
+        reportAudio('タイトルBGM', titleAudio.play());
+        window.setTimeout(() => { continueButton.hidden = false; }, 9000);
+      }
+
+      startButton.addEventListener('click', beginTitle);
+      openingAudio.addEventListener('ended', showTitle, { once: true });
+      openingAudio.addEventListener('error', () => {
+        console.error('[音声] オープニング効果音: ファイルを読み込めません');
+        showTitle();
+      }, { once: true });
+      continueButton.addEventListener('click', () => {
+        titleAudio.pause();
+        titleAudio.currentTime = 0;
+        show(sceneOne);
+      });
+    })();
+  </script>
+</body>
+</html>
