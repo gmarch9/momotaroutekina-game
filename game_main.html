@@ -27,6 +27,7 @@
     .status-panel { left: 11%; top: 4%; width: 34%; height: 19%; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; font-size: var(--game-text-size); line-height: 1.05; white-space: nowrap; }
     .story-panel { left: 4.3%; bottom: 6.7%; width: 91.5%; height: 24%; padding: 3% 4%; font-size: var(--game-text-size); line-height: 1.5; white-space: pre-wrap; overflow: hidden; }
     .character-art { position: absolute; left: 38.7%; top: 29.6%; width: 22.7%; height: 36.5%; object-fit: contain; image-rendering: pixelated; }
+    #sceneThreeImage { left: 6%; top: 25%; width: 88%; height: 42%; }
     .choice-list { display: flex; flex-direction: column; gap: 10%; }
     .choice-heading { margin-bottom: 0.45em; }
     .choice { display: block; width: 100%; text-align: left; padding: 0; color: #fff; background: transparent; border: 0; font: inherit; line-height: 1.8; touch-action: manipulation; }
@@ -53,6 +54,8 @@
       position: static; z-index: 3; transform: none; width: auto; margin-top: 0.7em;
       text-align: center; white-space: nowrap; pointer-events: auto;
     }
+    .scene-fade-cover { position: fixed; z-index: 50; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 1s linear; }
+    .scene-fade-cover.is-opaque { opacity: 1; }
     #gameOverScreen { flex-direction: column; justify-content: center; }
     #gameOverTitle { position: absolute; top: calc(50% - 25px); font-size: var(--game-text-size); }
     #continueChoice { position: absolute; left: 50%; top: calc(50% + 22px); transform: translateX(-50%); width: auto; text-align: center; font-size: var(--game-text-size); }
@@ -135,7 +138,17 @@
       <section id="sceneTwoStoryPanel" class="panel story-panel" aria-live="polite"></section>
     </div>
   </main>
-  <main id="sceneThree" class="screen" aria-label="３場面"><span class="pixel-text">３場面</span></main>
+  <main id="sceneThree" class="screen" aria-label="３場面">
+    <div class="game-stage">
+      <section class="panel status-panel" aria-label="おばあさんの状態">
+        <div>おばあさん</div><div>HP：１０</div><div id="sceneThreeStatusText">STS：ふっきんわれ</div>
+      </section>
+      <img id="sceneThreeImage" class="character-art" src="コインランドリードット.jpg" alt="" hidden>
+      <section id="sceneThreeStoryPanel" class="panel story-panel" aria-live="polite"></section>
+    </div>
+    <div id="sceneThreeFade" class="scene-fade-cover" aria-hidden="true" hidden></div>
+  </main>
+  <main id="sceneFour" class="screen" aria-label="４場面"><span class="pixel-text">４場面</span></main>
   <main id="gameOverScreen" class="screen" aria-label="ゲームオーバー">
     <div id="gameOverTitle" class="pixel-text" hidden>ゲームオーバー</div>
     <button id="continueChoice" class="choice pixel-text" type="button" hidden>▷コンティニュー</button>
@@ -156,6 +169,11 @@
       const sceneOne = document.getElementById('sceneOne');
       const sceneTwo = document.getElementById('sceneTwo');
       const sceneThree = document.getElementById('sceneThree');
+      const sceneFour = document.getElementById('sceneFour');
+      const sceneThreeImage = document.getElementById('sceneThreeImage');
+      const sceneThreeStoryPanel = document.getElementById('sceneThreeStoryPanel');
+      const sceneThreeStatusText = document.getElementById('sceneThreeStatusText');
+      const sceneThreeFade = document.getElementById('sceneThreeFade');
       const sceneTwoImage = document.getElementById('sceneTwoImage');
       const sceneTwoStoryPanel = document.getElementById('sceneTwoStoryPanel');
       const sceneTwoStatusText = document.getElementById('sceneTwoStatusText');
@@ -178,6 +196,7 @@
       const continueChoice = document.getElementById('continueChoice');
       let begun = false;
       let phase = 'idle';
+      let currentSceneEntry = null;
       let storyText = '';
       let chars = [];
       let shown = 0;
@@ -325,6 +344,11 @@
         activeStoryPanel.replaceChildren();
         typeNext();
       }
+      function enterScene(sceneEntry) {
+        if (typeof sceneEntry !== 'function') return;
+        currentSceneEntry = sceneEntry;
+        sceneEntry();
+      }
       function finishNarration() {
         window.clearTimeout(typingTimer);
         shown = chars.length;
@@ -367,16 +391,169 @@
         showNarration('「ふう、やれやれ。やっとひといきつけるわ。」', () => showNarration('おばあさんは…', () => showSceneTwoChoices(false)));
       }
       function beginSceneThree() {
-        phase = 'scene3';
+        activeStoryPanel = sceneThreeStoryPanel;
+        sceneThreeStatusText.textContent = 'STS：ふっきんわれ';
+        sceneThreeImage.hidden = true;
+        sceneThreeFade.hidden = true;
+        sceneThreeFade.classList.remove('is-opaque');
+        phase = 'scene3-opening';
         show(sceneThree);
+        showNarration('さて、そろそろ…', () => showSceneThreeChoices());
+      }
+      function showSceneThreeChoices() {
+        phase = 'scene3-choices';
+        activeStoryPanel.replaceChildren();
+        const list = document.createElement('div');
+        list.className = 'choice-list';
+        [['かわへせんたくにいく', chooseRiver], ['コインランドリーへせんたくにいく', chooseLaundry]].forEach(([label, action]) => {
+          const button = document.createElement('button');
+          button.className = 'choice pixel-text';
+          button.type = 'button';
+          button.textContent = `▷${label}`;
+          button.addEventListener('click', action);
+          list.appendChild(button);
+        });
+        activeStoryPanel.appendChild(list);
+      }
+      function chooseRiver() {
+        phase = 'scene3-river';
+        showNarration('ゲリラごううでかわはぞうすいしており、おばあさんはながされてしまった', gameOver, 2000);
+      }
+      function chooseLaundry() {
+        phase = 'scene3-laundry-line';
+        showNarration('「いってきマンモス」', startLaundryArrival);
+      }
+      function fadeSceneThree(toBlack) {
+        return new Promise(resolve => {
+          let complete = false;
+          let fallbackTimer = 0;
+          const finish = () => {
+            if (complete) return;
+            complete = true;
+            window.clearTimeout(fallbackTimer);
+            sceneThreeFade.removeEventListener('transitionend', onTransitionEnd);
+            if (!toBlack) sceneThreeFade.hidden = true;
+            resolve();
+          };
+          const onTransitionEnd = event => {
+            if (event.target === sceneThreeFade && event.propertyName === 'opacity') finish();
+          };
+          sceneThreeFade.addEventListener('transitionend', onTransitionEnd);
+          if (toBlack) {
+            sceneThreeFade.hidden = false;
+            sceneThreeFade.classList.remove('is-opaque');
+            void sceneThreeFade.offsetWidth;
+            requestAnimationFrame(() => sceneThreeFade.classList.add('is-opaque'));
+          } else {
+            sceneThreeFade.classList.remove('is-opaque');
+          }
+          fallbackTimer = window.setTimeout(finish, 1200);
+        });
+      }
+      function startLaundryArrival() {
+        phase = 'scene3-arrival-fade-out';
+        fadeSceneThree(true).then(() => {
+          if (phase !== 'scene3-arrival-fade-out') return;
+          phase = 'scene3-arrival-black';
+          window.setTimeout(() => {
+            if (phase !== 'scene3-arrival-black') return;
+            sceneThreeStatusText.textContent = 'STS：マンモス';
+            sceneThreeImage.hidden = false;
+            activeStoryPanel.replaceChildren();
+            phase = 'scene3-arrival-fade-in';
+            fadeSceneThree(false).then(() => {
+              if (phase !== 'scene3-arrival-fade-in') return;
+              showNarration('コインランドリーについた', () => showLaundryEnterChoice());
+            });
+          }, 1000);
+        });
+      }
+      function showLaundryEnterChoice() {
+        phase = 'scene3-laundry-choice';
+        activeStoryPanel.replaceChildren();
+        const button = document.createElement('button');
+        button.className = 'choice pixel-text';
+        button.type = 'button';
+        button.textContent = '▷はいる';
+        button.addEventListener('click', enterLaundry);
+        activeStoryPanel.appendChild(button);
+      }
+      function playLaundryEntrySound() {
+        return new Promise(resolve => {
+          try {
+            const audio = getTypingAudioContext();
+            const notes = [150, 150, 150];
+            const duration = 1.44;
+            const spacing = 0.14;
+            const firstAt = audio.currentTime;
+            const reverb = audio.createConvolver();
+            const reverbBuffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.55), audio.sampleRate);
+            const reverbData = reverbBuffer.getChannelData(0);
+            for (let sample = 0; sample < reverbData.length; sample++) reverbData[sample] = (Math.random() * 2 - 1) * Math.pow(1 - sample / reverbData.length, 3);
+            reverb.buffer = reverbBuffer;
+            const reverbGain = audio.createGain();
+            reverbGain.gain.setValueAtTime(0.55, firstAt);
+            reverb.connect(reverbGain);
+            reverbGain.connect(audio.destination);
+            notes.forEach((frequency, index) => {
+              const startAt = firstAt + index * spacing;
+              const hitScale = [1, 0.78, 0.58][index];
+              const oscillator = audio.createOscillator();
+              const gain = audio.createGain();
+              const noiseBuffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * 1.44), audio.sampleRate);
+              const noiseData = noiseBuffer.getChannelData(0);
+              for (let sample = 0; sample < noiseData.length; sample++) noiseData[sample] = (Math.random() * 2 - 1) * Math.pow(1 - sample / noiseData.length, 0.08);
+              const noise = audio.createBufferSource();
+              const noiseGain = audio.createGain();
+              const filter = audio.createBiquadFilter();
+              oscillator.type = 'square';
+              oscillator.frequency.setValueAtTime(frequency, startAt);
+              gain.gain.setValueAtTime(0.1056 * hitScale, startAt);
+              gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+              noise.buffer = noiseBuffer;
+              filter.type = 'lowpass';
+              filter.frequency.setValueAtTime(900, startAt);
+              noiseGain.gain.setValueAtTime(0.24 * hitScale, startAt);
+              noiseGain.gain.exponentialRampToValueAtTime(0.001, startAt + 1.44);
+              oscillator.connect(gain);
+              gain.connect(audio.destination);
+              gain.connect(reverb);
+              noise.connect(filter);
+              filter.connect(noiseGain);
+              noiseGain.connect(audio.destination);
+              noiseGain.connect(reverb);
+              if (index === notes.length - 1) oscillator.addEventListener('ended', resolve, { once: true });
+              oscillator.start(startAt);
+              oscillator.stop(startAt + duration);
+              noise.start(startAt);
+              noise.stop(startAt + 1.44);
+            });
+          } catch (error) {
+            console.error('[音声] 建物に入る効果音の再生に失敗', error);
+            resolve();
+          }
+        });
+      }
+      function enterLaundry() {
+        phase = 'scene3-entering';
+        const fadePromise = fadeSceneThree(true);
+        const soundPromise = playLaundryEntrySound();
+        Promise.all([fadePromise, soundPromise]).then(() => {
+          if (phase === 'scene3-entering') enterScene(beginSceneFour);
+        });
+      }
+      function beginSceneFour() {
+        phase = 'scene4';
+        show(sceneFour);
       }
       const sceneRegistry = [
         { number: 1, displayName: '１場面', enter: beginSceneOne },
-        { number: 2, displayName: '２場面', enter: beginSceneTwo }
+        { number: 2, displayName: '２場面', enter: beginSceneTwo },
+        { number: 3, displayName: '３場面', enter: beginSceneThree }
       ];
       function startTestScene(sceneNumber) {
         const scene = sceneRegistry.find(item => item.number === sceneNumber);
-        if (scene) scene.enter();
+        if (scene) enterScene(scene.enter);
       }
       function buildTestSceneOptions() {
         testSceneOptions.replaceChildren();
@@ -554,27 +731,28 @@
       continueButton.addEventListener('click', () => {
         titleAudio.pause();
         titleAudio.currentTime = 0;
-        beginSceneOne();
+        enterScene(beginSceneOne);
       });
       function handleStoryPointerDown(event) {
         if (event.currentTarget !== activeStoryPanel) return;
         if (phase === 'typing') { event.preventDefault(); finishNarration(); return; }
         if (phase === 'ready' && typeof nextAction === 'function') { event.preventDefault(); const action = nextAction; nextAction = null; action(); return; }
-        if (phase === 'levelup-ready') { event.preventDefault(); beginSceneThree(); }
+        if (phase === 'levelup-ready') { event.preventDefault(); enterScene(beginSceneThree); return; }
       }
       storyPanel.addEventListener('pointerdown', handleStoryPointerDown);
       sceneTwoStoryPanel.addEventListener('pointerdown', handleStoryPointerDown);
+      sceneThreeStoryPanel.addEventListener('pointerdown', handleStoryPointerDown);
       convenienceAudio.addEventListener('error', handleConvenienceAudioError);
       nextSceneChoice.addEventListener('click', () => {
         window.clearTimeout(convenienceMessageTimer);
         window.clearTimeout(convenienceChoiceTimer);
         convenienceAudio.pause();
         convenienceAudio.currentTime = 0;
-        beginSceneTwo();
+        enterScene(beginSceneTwo);
       });
       continueChoice.addEventListener('click', () => {
         gameOverTimers.forEach(window.clearTimeout);
-        beginSceneOne();
+        enterScene(currentSceneEntry || beginSceneOne);
       });
       testReturnToTitle.addEventListener('click', () => show(startScreen));
       if (new URLSearchParams(window.location.search).get('test') === '1') {
