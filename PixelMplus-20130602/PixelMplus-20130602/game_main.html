@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>タイトル</title>
+  <style>
+    @font-face {
+      font-family: 'PixelMplus10-Regular';
+      src: url('PixelMplus-20130602/PixelMplus-20130602/PixelMplus10-Regular.ttf') format('truetype');
+      font-style: normal;
+      font-weight: 400;
+      font-display: block;
+    }
+    :root { --game-text-size: clamp(8px, min(3.2vw, 3.2vh), 12px); }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
+    body { color: #fff; font-family: PixelMplus10-Regular, sans-serif; }
+    .screen {
+      position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+      width: 100%; height: 100%; height: 100dvh; background: #000;
+    }
+    .screen.active { display: flex; }
+    .game-stage { position: relative; width: min(100vw, 100vh); height: min(100vw, 100vh); background: #000; touch-action: manipulation; }
+    .panel { position: absolute; border: 3px solid #fff; border-radius: 2px; }
+    .status-panel { left: 11%; top: 4%; width: 34%; height: 19%; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; font-size: var(--game-text-size); line-height: 1.05; white-space: nowrap; }
+    .story-panel { left: 4.3%; bottom: 6.7%; width: 91.5%; height: 24%; padding: 3% 4%; font-size: var(--game-text-size); line-height: 1.5; white-space: pre-wrap; overflow: hidden; }
+    .character-art { position: absolute; left: 38.7%; top: 29.6%; width: 22.7%; height: 36.5%; object-fit: contain; image-rendering: pixelated; }
+    .choice-list { display: flex; flex-direction: column; gap: 10%; }
+    .choice-heading { margin-bottom: 0.45em; }
+    .choice { display: block; width: 100%; text-align: left; padding: 0; color: #fff; background: transparent; border: 0; font: inherit; line-height: 1.8; touch-action: manipulation; }
+    .full-art { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+    .convenience-overlay {
+      position: absolute; z-index: 2; left: 50%;
+      top: calc(54% + clamp(21.6px, min(8.64vw, 8.64vh), 32.4px));
+      transform: translateX(-50%); width: min(90vw, 120vh);
+      display: flex; flex-direction: column; align-items: center; pointer-events: none;
+    }
+    .convenience-message {
+      width: 100%; opacity: 0; transform: translateY(20px); color: #75d7f5;
+      font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; font-weight: 700;
+      font-size: min(clamp(32px, min(12.8vw, 12.8vh), 48px), min(7.2vw, 9.6vh));
+      line-height: 1.35; text-align: center; white-space: nowrap;
+      -webkit-text-stroke: 2px #fff; paint-order: stroke fill;
+    }
+    .convenience-message.show { animation: convenience-message-in 0.9s ease-out forwards; }
+    @keyframes convenience-message-in {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #nextSceneChoice {
+      position: static; z-index: 3; transform: none; width: auto; margin-top: 0.7em;
+      text-align: center; white-space: nowrap; pointer-events: auto;
+    }
+    #gameOverScreen { flex-direction: column; justify-content: center; }
+    #gameOverTitle { position: absolute; top: calc(50% - 25px); font-size: var(--game-text-size); }
+    #continueChoice { position: absolute; left: 50%; top: calc(50% + 22px); transform: translateX(-50%); width: auto; text-align: center; font-size: var(--game-text-size); }
+    .art {
+      display: block; width: 100%; height: 100%; object-fit: contain;
+    }
+    #openingImage { opacity: 0; }
+    #openingImage.fade-in { animation: fade-in 1s linear forwards; }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    [hidden] { display: none !important; }
+    .pixel-text { font-family: PixelMplus10-Regular, sans-serif; font-size: var(--game-text-size); }
+    .control {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      border: 0; padding: 0; color: #fff; background: transparent; font: inherit;
+      font-size: var(--game-text-size); cursor: pointer; touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #continueButton {
+      inset: auto auto max(6vh, env(safe-area-inset-bottom, 0px) + 24px) 50%;
+      transform: translateX(-50%); white-space: nowrap; font-size: var(--game-text-size);
+      padding: 12px 22px;
+    }
+  </style>
+</head>
+<body>
+  <main id="titleFlow">
+    <section id="startScreen" class="screen active" aria-label="スタート画面">
+      <button id="startButton" class="control pixel-text" type="button">はじめる</button>
+    </section>
+    <section id="openingScreen" class="screen" aria-label="オープニング">
+      <img id="openingImage" class="art" src="桃太郎と犬猿雉画像.png" alt="">
+    </section>
+    <section id="titleScreen" class="screen" aria-label="タイトル">
+      <img class="art" src="タイトル画像.jpeg" alt="">
+      <button id="continueButton" class="control pixel-text" type="button" hidden>▷スタート</button>
+    </section>
+  </main>
+  <main id="sceneOne" class="screen" aria-label="１場面">
+    <div class="game-stage">
+      <section class="panel status-panel" aria-label="おじいさんの状態">
+        <div>おじいさん</div><div>HP：１０</div><div>STS：ねぼけ</div>
+      </section>
+      <img class="character-art" src="おばあさんドット.jpeg" alt="">
+      <section id="storyPanel" class="panel story-panel" aria-live="polite"></section>
+    </div>
+  </main>
+  <main id="convenienceScreen" class="screen" aria-label="コンビニ">
+    <img class="full-art" src="おじいさんコンビニ画像.jpeg" alt="">
+    <div class="convenience-overlay">
+      <div id="convenienceMessage" class="convenience-message" hidden>働くって、サイコー！！</div>
+      <button id="nextSceneChoice" class="choice pixel-text" type="button" hidden>▷つぎのばめんへ</button>
+    </div>
+  </main>
+  <main id="sceneTwo" class="screen" aria-label="２場面">
+    <div class="game-stage">
+      <section class="panel status-panel" aria-label="おばあさんの状態">
+        <div>おばあさん</div><div>HP：１０</div><div id="sceneTwoStatusText">STS：ほっ</div>
+      </section>
+      <img id="sceneTwoImage" class="character-art" src="ゆのみドット.jpeg" alt="">
+      <section id="sceneTwoStoryPanel" class="panel story-panel" aria-live="polite"></section>
+    </div>
+  </main>
+  <main id="sceneThree" class="screen" aria-label="３場面"><span class="pixel-text">３場面</span></main>
+  <main id="gameOverScreen" class="screen" aria-label="ゲームオーバー">
+    <div id="gameOverTitle" class="pixel-text" hidden>ゲームオーバー</div>
+    <button id="continueChoice" class="choice pixel-text" type="button" hidden>▷コンティニュー</button>
+  </main>
+
+  <audio id="openingAudio" src="オープニング効果音.mp3" preload="auto"></audio>
+  <audio id="titleAudio" src="タイトルBGM.mp3" preload="auto" loop></audio>
+  <audio id="convenienceAudio" src="おじいさんコンビニ音源.mp3" preload="auto"></audio>
+
+  <script>
+    (() => {
+      const openingScreen = document.getElementById('openingScreen');
+      const titleScreen = document.getElementById('titleScreen');
+      const sceneOne = document.getElementById('sceneOne');
+      const sceneTwo = document.getElementById('sceneTwo');
+      const sceneThree = document.getElementById('sceneThree');
+      const sceneTwoImage = document.getElementById('sceneTwoImage');
+      const sceneTwoStoryPanel = document.getElementById('sceneTwoStoryPanel');
+      const sceneTwoStatusText = document.getElementById('sceneTwoStatusText');
+      const convenienceScreen = document.getElementById('convenienceScreen');
+      const gameOverScreen = document.getElementById('gameOverScreen');
+      const openingImage = document.getElementById('openingImage');
+      const startButton = document.getElementById('startButton');
+      const continueButton = document.getElementById('continueButton');
+      const storyPanel = document.getElementById('storyPanel');
+      let activeStoryPanel = storyPanel;
+      const titleAudio = document.getElementById('titleAudio');
+      titleAudio.volume = 0.6;
+      const openingAudio = document.getElementById('openingAudio');
+      let typingAudioContext = null;
+      let activeClickVoice = null;
+      const convenienceAudio = document.getElementById('convenienceAudio');
+      const convenienceMessage = document.getElementById('convenienceMessage');
+      const nextSceneChoice = document.getElementById('nextSceneChoice');
+      const gameOverTitle = document.getElementById('gameOverTitle');
+      const continueChoice = document.getElementById('continueChoice');
+      let begun = false;
+      let phase = 'idle';
+      let storyText = '';
+      let chars = [];
+      let shown = 0;
+      let typingTimer = 0;
+      let autoAdvanceTimer = 0;
+      let autoAdvanceDelay = null;
+      let convenienceMessageTimer = 0;
+      let convenienceChoiceTimer = 0;
+      let convenienceAttemptAt = 0;
+      let convenienceMessageShown = false;
+      let narrationCompleteAction = null;
+      let levelUpContext = null;
+      let gameOverTimers = [];
+      function show(screen) {
+        document.querySelectorAll('.screen').forEach(item => item.classList.remove('active'));
+        screen.classList.add('active');
+      }
+      function reportAudio(label, promise) {
+        if (!promise || typeof promise.then !== 'function') return;
+        promise.then(() => console.info(`[音声] ${label}: 再生開始`))
+          .catch(error => console.error(`[音声] ${label}: 再生失敗`, error));
+      }
+      function beginTitle() {
+        if (begun) return;
+        begun = true;
+        show(openingScreen);
+        openingImage.classList.remove('fade-in');
+        void openingImage.offsetWidth;
+        openingImage.classList.add('fade-in');
+        reportAudio('オープニング効果音', openingAudio.play());
+      }
+      function showTitle() {
+        show(titleScreen);
+        reportAudio('タイトルBGM', titleAudio.play());
+        window.setTimeout(() => { continueButton.hidden = false; }, 9000);
+      }
+      function getTypingAudioContext() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) throw new Error('Web Audio APIに対応していません');
+        if (!typingAudioContext) typingAudioContext = new AudioContextClass();
+        if (typingAudioContext.state !== 'running') {
+          const resume = typingAudioContext.resume();
+          if (resume && typeof resume.catch === 'function') resume.catch(error => console.error('[音声] 文字送り音の再開に失敗', error));
+        }
+        return typingAudioContext;
+      }
+      function playTypeBeep(characterIndex) {
+        try {
+          const audio = getTypingAudioContext();
+          const oscillator = audio.createOscillator();
+          const gain = audio.createGain();
+          const startAt = audio.currentTime;
+          const duration = 0.035;
+          oscillator.type = 'square';
+          oscillator.frequency.value = 520 + (characterIndex % 4) * 55;
+          gain.gain.setValueAtTime(0.064, startAt);
+          gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+          oscillator.connect(gain);
+          gain.connect(audio.destination);
+          oscillator.start(startAt);
+          oscillator.stop(startAt + duration);
+        } catch (error) {
+          console.error('[音声] 文字送り音の再生に失敗', error);
+        }
+      }
+      function playClickBeep() {
+        try {
+          const audio = getTypingAudioContext();
+          const startAt = audio.currentTime;
+          if (activeClickVoice) {
+            try { activeClickVoice.oscillator.stop(startAt); } catch (error) { /* すでに停止済み */ }
+            activeClickVoice.oscillator.disconnect();
+            activeClickVoice.gain.disconnect();
+            activeClickVoice = null;
+          }
+          const oscillator = audio.createOscillator();
+          const gain = audio.createGain();
+          const duration = 0.028;
+          oscillator.type = 'square';
+          oscillator.frequency.setValueAtTime(1200, startAt);
+          gain.gain.setValueAtTime(0.05, startAt);
+          gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+          oscillator.connect(gain);
+          gain.connect(audio.destination);
+          activeClickVoice = { oscillator, gain };
+          oscillator.addEventListener('ended', () => {
+            if (activeClickVoice && activeClickVoice.oscillator === oscillator) activeClickVoice = null;
+            oscillator.disconnect();
+            gain.disconnect();
+          }, { once: true });
+          oscillator.start(startAt);
+          oscillator.stop(startAt + duration);
+        } catch (error) {
+          console.error('[音声] クリック音の再生に失敗', error);
+        }
+      }
+      function handleGlobalPointerDown(event) {
+
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target || !target.closest('.screen.active')) return;
+        playClickBeep();
+      }
+      document.addEventListener('pointerdown', handleGlobalPointerDown, true);
+      function updateStory() {
+        activeStoryPanel.textContent = chars.slice(0, shown).join('');
+      }
+      let nextAction = null;
+      function completeNarration() {
+        if (autoAdvanceDelay !== null) {
+          phase = 'auto-wait';
+          window.clearTimeout(autoAdvanceTimer);
+          autoAdvanceTimer = window.setTimeout(() => {
+            autoAdvanceDelay = null;
+            const action = nextAction;
+            nextAction = null;
+            if (typeof action === 'function') action();
+          }, autoAdvanceDelay);
+        } else {
+          phase = 'ready';
+          const action = narrationCompleteAction;
+          narrationCompleteAction = null;
+          if (typeof action === 'function') action();
+        }
+      }
+      function typeNext() {
+        if (phase !== 'typing') return;
+        if (shown >= chars.length) { completeNarration(); return; }
+        shown += 1;
+        updateStory();
+        if (chars[shown - 1] !== '\n') playTypeBeep(shown - 1);
+        if (shown >= chars.length) completeNarration();
+        else typingTimer = window.setTimeout(typeNext, 75);
+      }
+      function showNarration(text, after, autoDelay = null, onComplete = null) {
+        window.clearTimeout(typingTimer);
+        window.clearTimeout(autoAdvanceTimer);
+        storyText = text;
+        chars = Array.from(text);
+        shown = 0;
+        phase = 'typing';
+        autoAdvanceDelay = autoDelay;
+        nextAction = after;
+        narrationCompleteAction = onComplete;
+        activeStoryPanel.replaceChildren();
+        typeNext();
+      }
+      function finishNarration() {
+        window.clearTimeout(typingTimer);
+        shown = chars.length;
+        updateStory();
+        completeNarration();
+      }
+      function beginSceneOne() {
+        activeStoryPanel = storyPanel;
+        show(sceneOne);
+        phase = 'line1';
+        showNarration('「おじいさん、おじいさん、おきてくださいよ。\nもうでかけるじかんです」', () => {
+          phase = 'line2';
+          showNarration('「おお、すまん、すまん。わしとしたことが。\nいそいでしたくせねば」', () => {
+            phase = 'line3';
+            showNarration('おじいさんは…', () => showChoices());
+          });
+        });
+      }
+      function showChoices() {
+        phase = 'choices';
+        activeStoryPanel.replaceChildren();
+        const list = document.createElement('div');
+        list.className = 'choice-list';
+        [['やまへしばかりにいく', chooseMountain], ['コンビニへバイトしにいく', chooseConvenience]].forEach(([label, action]) => {
+          const button = document.createElement('button');
+          button.className = 'choice pixel-text';
+          button.type = 'button';
+          button.textContent = `▷${label}`;
+          button.addEventListener('click', action);
+          list.appendChild(button);
+        });
+        activeStoryPanel.appendChild(list);
+      }
+      function beginSceneTwo() {
+        activeStoryPanel = sceneTwoStoryPanel;
+        sceneTwoImage.hidden = false;
+        sceneTwoStatusText.textContent = 'STS：ほっ';
+        phase = 'scene2-opening';
+        show(sceneTwo);
+        showNarration('「ふう、やれやれ。やっとひといきつけるわ。」', () => showSceneTwoChoices(false));
+      }
+      function showSceneTwoChoices(afterDrama) {
+        phase = 'scene2-choices';
+        activeStoryPanel.replaceChildren();
+        const heading = document.createElement('div');
+        heading.className = 'choice-heading';
+        heading.textContent = afterDrama ? 'つぎに…' : 'おばあさんは…';
+        activeStoryPanel.appendChild(heading);
+        const list = document.createElement('div');
+        list.className = 'choice-list';
+        const options = afterDrama
+          ? [['まだひるドラをみる', watchDaytimeDrama], ['きんトレをする', startWorkout]]
+          : [['ひるドラをみる', watchDaytimeDrama], ['きんトレをする', startWorkout]];
+        options.forEach(([label, action]) => {
+          const button = document.createElement('button');
+          button.className = 'choice pixel-text';
+          button.type = 'button';
+          button.textContent = `▷${label}`;
+          button.addEventListener('click', action);
+          list.appendChild(button);
+        });
+        activeStoryPanel.appendChild(list);
+      }
+      function watchDaytimeDrama() {
+        phase = 'scene2-drama';
+        sceneTwoImage.hidden = true;
+        showNarration('おばあさんは、むいみなじかんをすごした', () => showSceneTwoChoices(true));
+      }
+      function prepareLevelUpAudio() {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) throw new Error('Web Audio APIに対応していません');
+          if (!levelUpContext) levelUpContext = new AudioContextClass();
+          if (levelUpContext.state !== 'running') {
+            const resume = levelUpContext.resume();
+            if (resume && typeof resume.catch === 'function') resume.catch(error => console.error('[音声] レベルアップ音の準備に失敗', error));
+          }
+          return true;
+        } catch (error) {
+          console.error('[音声] レベルアップ音の準備に失敗', error);
+          return false;
+        }
+      }
+      function finishWorkoutSound() {
+        if (phase !== 'levelup-playing') return;
+        sceneTwoStatusText.textContent = 'STS：ふっきんわれ';
+        phase = 'levelup-ready';
+      }
+      function playLevelUp() {
+        phase = 'levelup-playing';
+        if (!levelUpContext) { finishWorkoutSound(); return; }
+        const schedule = () => {
+          if (phase !== 'levelup-playing') return;
+          const unit = 0.125;
+          const notes = [440, 440, 440, 440, 392, 494, 440];
+          const units = [1, 1, 1, 1, 1, 1, 8];
+          const firstAt = levelUpContext.currentTime;
+          let offset = 0;
+          notes.forEach((frequency, index) => {
+            const duration = unit * units[index];
+            const startAt = firstAt + offset;
+            const oscillator = levelUpContext.createOscillator();
+            const gain = levelUpContext.createGain();
+            oscillator.type = 'square';
+            oscillator.frequency.value = frequency;
+            gain.gain.setValueAtTime(0.055, startAt);
+            gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+            oscillator.connect(gain);
+            gain.connect(levelUpContext.destination);
+            if (index === notes.length - 1) oscillator.addEventListener('ended', finishWorkoutSound, { once: true });
+            oscillator.start(startAt);
+            oscillator.stop(startAt + duration);
+            offset += duration;
+          });
+        };
+        if (levelUpContext.state === 'running') schedule();
+        else levelUpContext.resume().then(schedule).catch(error => {
+          console.error('[音声] レベルアップ音の再生失敗', error);
+          finishWorkoutSound();
+        });
+      }
+      function startWorkout() {
+        phase = 'scene2-workout';
+        prepareLevelUpAudio();
+        showNarration('おばあさんのふっきんがわれた', null, null, playLevelUp);
+      }
+      function chooseMountain() {
+        phase = 'mountain';
+        showNarration('おじいさんは、やまでそうなんしてしまった', gameOver, 2000);
+      }
+      function gameOver() {
+        phase = 'gameover';
+        show(gameOverScreen);
+        gameOverTitle.hidden = true;
+        continueChoice.hidden = true;
+        gameOverTimers.forEach(window.clearTimeout);
+        gameOverTimers = [window.setTimeout(() => {
+          gameOverTitle.hidden = false;
+          gameOverTimers.push(window.setTimeout(() => { continueChoice.hidden = false; }, 2000));
+        }, 1000)];
+      }
+      function chooseConvenience() {
+        phase = 'convenience';
+        window.clearTimeout(convenienceMessageTimer);
+        window.clearTimeout(convenienceChoiceTimer);
+        convenienceMessageShown = false;
+        convenienceMessage.hidden = true;
+        convenienceMessage.classList.remove('show');
+        nextSceneChoice.hidden = true;
+        show(convenienceScreen);
+        convenienceAudio.loop = false;
+        convenienceAudio.currentTime = 0;
+        convenienceAttemptAt = performance.now();
+        convenienceMessageTimer = window.setTimeout(revealConvenienceMessage, 2000);
+        try {
+          const playing = convenienceAudio.play();
+          if (playing && typeof playing.then === 'function') {
+            playing.then(() => {
+              if (phase !== 'convenience' || convenienceMessageShown) return;
+              window.clearTimeout(convenienceMessageTimer);
+              convenienceMessageTimer = window.setTimeout(revealConvenienceMessage, 8000);
+            }).catch(error => {
+              console.error('[音声] おじいさんコンビニ音源: 再生失敗', error);
+              scheduleConvenienceFailureMessage();
+            });
+          } else {
+            window.clearTimeout(convenienceMessageTimer);
+            convenienceMessageTimer = window.setTimeout(revealConvenienceMessage, 8000);
+          }
+        } catch (error) {
+          console.error('[音声] おじいさんコンビニ音源: 再生失敗', error);
+          scheduleConvenienceFailureMessage();
+        }
+      }
+      function scheduleConvenienceFailureMessage() {
+        if (phase !== 'convenience' || convenienceMessageShown) return;
+        window.clearTimeout(convenienceMessageTimer);
+        const elapsed = performance.now() - convenienceAttemptAt;
+        convenienceMessageTimer = window.setTimeout(revealConvenienceMessage, Math.max(0, 2000 - elapsed));
+      }
+      function revealConvenienceMessage() {
+        if (phase !== 'convenience' || convenienceMessageShown) return;
+        convenienceMessageShown = true;
+        convenienceMessage.hidden = false;
+        convenienceMessage.classList.remove('show');
+        void convenienceMessage.offsetWidth;
+        convenienceMessage.classList.add('show');
+        convenienceChoiceTimer = window.setTimeout(() => {
+          if (phase === 'convenience') nextSceneChoice.hidden = false;
+        }, 4000);
+      }
+      function handleConvenienceAudioError() {
+        console.error('[音声] おじいさんコンビニ音源: 読み込み失敗');
+        scheduleConvenienceFailureMessage();
+      }
+      startButton.addEventListener('click', beginTitle);
+      openingAudio.addEventListener('ended', showTitle, { once: true });
+      openingAudio.addEventListener('error', () => {
+        console.error('[音声] オープニング効果音: 読み込み失敗');
+        showTitle();
+      }, { once: true });
+      continueButton.addEventListener('click', () => {
+        titleAudio.pause();
+        titleAudio.currentTime = 0;
+        beginSceneOne();
+      });
+      function handleStoryPointerDown(event) {
+        if (event.currentTarget !== activeStoryPanel) return;
+        if (phase === 'typing') { event.preventDefault(); finishNarration(); return; }
+        if (phase === 'ready' && typeof nextAction === 'function') { event.preventDefault(); const action = nextAction; nextAction = null; action(); return; }
+        if (phase === 'levelup-ready') { event.preventDefault(); phase = 'scene3'; show(sceneThree); }
+      }
+      storyPanel.addEventListener('pointerdown', handleStoryPointerDown);
+      sceneTwoStoryPanel.addEventListener('pointerdown', handleStoryPointerDown);
+      convenienceAudio.addEventListener('error', handleConvenienceAudioError);
+      nextSceneChoice.addEventListener('click', () => {
+        window.clearTimeout(convenienceMessageTimer);
+        window.clearTimeout(convenienceChoiceTimer);
+        convenienceAudio.pause();
+        convenienceAudio.currentTime = 0;
+        beginSceneTwo();
+      });
+      continueChoice.addEventListener('click', () => {
+        gameOverTimers.forEach(window.clearTimeout);
+        beginSceneOne();
+      });
+    })();
+  </script>
+</body>
+</html>
+</html>
