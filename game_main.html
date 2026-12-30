@@ -70,6 +70,20 @@
       font-size: var(--game-text-size); cursor: pointer; touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
     }
+    .test-start-menu {
+      display: flex; flex-direction: column; gap: 10px; width: min(90vw, 460px);
+      height: min(86vh, 86dvh); min-height: 0;
+    }
+    .test-scene-options {
+      display: flex; flex: 1; min-height: 0; flex-direction: column; gap: 8px;
+      overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    }
+    .test-start-button {
+      flex: 0 0 auto; min-height: 48px; width: 100%; padding: 8px 12px;
+      border: 2px solid #fff; color: #fff; background: #000; font: inherit;
+      font-size: var(--game-text-size); text-align: center; touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
     #continueButton {
       inset: auto auto max(6vh, env(safe-area-inset-bottom, 0px) + 24px) 50%;
       transform: translateX(-50%); white-space: nowrap; font-size: var(--game-text-size);
@@ -89,6 +103,12 @@
       <img class="art" src="タイトル画像.jpeg" alt="">
       <button id="continueButton" class="control pixel-text" type="button" hidden>▷スタート</button>
     </section>
+  </main>
+  <main id="testStartScreen" class="screen" aria-label="テスト開始場面選択">
+    <div class="test-start-menu">
+      <div id="testSceneOptions" class="test-scene-options"></div>
+      <button id="testReturnToTitle" class="test-start-button" type="button">タイトルへ戻る</button>
+    </div>
   </main>
   <main id="sceneOne" class="screen" aria-label="１場面">
     <div class="game-stage">
@@ -129,6 +149,10 @@
     (() => {
       const openingScreen = document.getElementById('openingScreen');
       const titleScreen = document.getElementById('titleScreen');
+      const startScreen = document.getElementById('startScreen');
+      const testStartScreen = document.getElementById('testStartScreen');
+      const testSceneOptions = document.getElementById('testSceneOptions');
+      const testReturnToTitle = document.getElementById('testReturnToTitle');
       const sceneOne = document.getElementById('sceneOne');
       const sceneTwo = document.getElementById('sceneTwo');
       const sceneThree = document.getElementById('sceneThree');
@@ -342,6 +366,38 @@
         show(sceneTwo);
         showNarration('「ふう、やれやれ。やっとひといきつけるわ。」', () => showSceneTwoChoices(false));
       }
+      function beginSceneThree() {
+        phase = 'scene3';
+        show(sceneThree);
+      }
+      const sceneRegistry = [
+        { number: 1, displayName: '１場面', enter: beginSceneOne },
+        { number: 2, displayName: '２場面', enter: beginSceneTwo },
+        { number: 3, displayName: '３場面', enter: beginSceneThree }
+      ];
+      function startTestAtPreviousScene(targetNumber) {
+        const target = sceneRegistry.find(scene => scene.number === targetNumber);
+        if (!target) return;
+        const startScene = targetNumber === 1
+          ? target
+          : sceneRegistry.find(scene => scene.number === targetNumber - 1);
+        if (!startScene) {
+          console.error(`[テスト開始] ${targetNumber - 1}場面が場面一覧にありません`);
+          return;
+        }
+        startScene.enter();
+      }
+      function buildTestSceneOptions() {
+        testSceneOptions.replaceChildren();
+        sceneRegistry.forEach(scene => {
+          const button = document.createElement('button');
+          button.className = 'test-start-button pixel-text';
+          button.type = 'button';
+          button.textContent = scene.displayName;
+          button.addEventListener('click', () => startTestAtPreviousScene(scene.number));
+          testSceneOptions.appendChild(button);
+        });
+      }
       function showSceneTwoChoices(afterDrama) {
         phase = 'scene2-choices';
         activeStoryPanel.replaceChildren();
@@ -511,7 +567,7 @@
         if (event.currentTarget !== activeStoryPanel) return;
         if (phase === 'typing') { event.preventDefault(); finishNarration(); return; }
         if (phase === 'ready' && typeof nextAction === 'function') { event.preventDefault(); const action = nextAction; nextAction = null; action(); return; }
-        if (phase === 'levelup-ready') { event.preventDefault(); phase = 'scene3'; show(sceneThree); }
+        if (phase === 'levelup-ready') { event.preventDefault(); beginSceneThree(); }
       }
       storyPanel.addEventListener('pointerdown', handleStoryPointerDown);
       sceneTwoStoryPanel.addEventListener('pointerdown', handleStoryPointerDown);
@@ -527,6 +583,11 @@
         gameOverTimers.forEach(window.clearTimeout);
         beginSceneOne();
       });
+      testReturnToTitle.addEventListener('click', () => show(startScreen));
+      if (new URLSearchParams(window.location.search).get('test') === '1') {
+        buildTestSceneOptions();
+        show(testStartScreen);
+      }
     })();
   </script>
 </body>
