@@ -364,7 +364,7 @@
         sceneTwoStatusText.textContent = 'STS：ほっ';
         phase = 'scene2-opening';
         show(sceneTwo);
-        showNarration('「ふう、やれやれ。やっとひといきつけるわ。」', () => showSceneTwoChoices(false));
+        showNarration('「ふう、やれやれ。やっとひといきつけるわ。」', () => showNarration('おばあさんは…', () => showSceneTwoChoices(false)));
       }
       function beginSceneThree() {
         phase = 'scene3';
@@ -372,20 +372,11 @@
       }
       const sceneRegistry = [
         { number: 1, displayName: '１場面', enter: beginSceneOne },
-        { number: 2, displayName: '２場面', enter: beginSceneTwo },
-        { number: 3, displayName: '３場面', enter: beginSceneThree }
+        { number: 2, displayName: '２場面', enter: beginSceneTwo }
       ];
-      function startTestAtPreviousScene(targetNumber) {
-        const target = sceneRegistry.find(scene => scene.number === targetNumber);
-        if (!target) return;
-        const startScene = targetNumber === 1
-          ? target
-          : sceneRegistry.find(scene => scene.number === targetNumber - 1);
-        if (!startScene) {
-          console.error(`[テスト開始] ${targetNumber - 1}場面が場面一覧にありません`);
-          return;
-        }
-        startScene.enter();
+      function startTestScene(sceneNumber) {
+        const scene = sceneRegistry.find(item => item.number === sceneNumber);
+        if (scene) scene.enter();
       }
       function buildTestSceneOptions() {
         testSceneOptions.replaceChildren();
@@ -393,18 +384,20 @@
           const button = document.createElement('button');
           button.className = 'test-start-button pixel-text';
           button.type = 'button';
-          button.textContent = scene.displayName;
-          button.addEventListener('click', () => startTestAtPreviousScene(scene.number));
+          button.textContent = `${scene.displayName}から開始`;
+          button.addEventListener('click', () => startTestScene(scene.number));
           testSceneOptions.appendChild(button);
         });
       }
       function showSceneTwoChoices(afterDrama) {
         phase = 'scene2-choices';
         activeStoryPanel.replaceChildren();
-        const heading = document.createElement('div');
-        heading.className = 'choice-heading';
-        heading.textContent = afterDrama ? 'つぎに…' : 'おばあさんは…';
-        activeStoryPanel.appendChild(heading);
+        if (afterDrama) {
+          const heading = document.createElement('div');
+          heading.className = 'choice-heading';
+          heading.textContent = 'つぎに…';
+          activeStoryPanel.appendChild(heading);
+        }
         const list = document.createElement('div');
         list.className = 'choice-list';
         const options = afterDrama
