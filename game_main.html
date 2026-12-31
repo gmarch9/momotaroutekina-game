@@ -28,6 +28,16 @@
     .story-panel { left: 4.3%; bottom: 6.7%; width: 91.5%; height: 24%; padding: 3% 4%; font-size: var(--game-text-size); line-height: 1.5; white-space: pre-wrap; overflow: hidden; }
     .character-art { position: absolute; left: 38.7%; top: 29.6%; width: 22.7%; height: 36.5%; object-fit: contain; image-rendering: pixelated; }
     #sceneThreeImage { left: 6%; top: 25%; width: 88%; height: 42%; }
+    #sceneFourImage { left: 11%; top: 27%; width: 78%; height: 38%; }
+    #sceneFourImage.peach-art { left: 50%; top: 32%; width: 24%; height: 26%; transform: translateX(-50%); }
+    .scene-four-washer-choices { transform: translateY(-0.75em); }
+    .scene-five-flame { opacity: 0; transition: opacity 1.2s linear; }
+    .scene-five-flame.visible { opacity: 1; }
+    .phone-image-screen { opacity: 0; transition: opacity 0.6s linear; }
+    .phone-image-screen.visible { opacity: 1; }
+    .scene-six-portrait { opacity: 0; transition: opacity 1s linear; }
+    .scene-six-portrait.visible { opacity: 1; }
+    #sceneSixPortrait { left: 6%; top: 25%; width: 88%; height: 42%; }
     .choice-list { display: flex; flex-direction: column; gap: 10%; }
     .choice-heading { margin-bottom: 0.45em; }
     .choice { display: block; width: 100%; text-align: left; padding: 0; color: #fff; background: transparent; border: 0; font: inherit; line-height: 1.8; touch-action: manipulation; }
@@ -148,7 +158,28 @@
     </div>
     <div id="sceneThreeFade" class="scene-fade-cover" aria-hidden="true" hidden></div>
   </main>
-  <main id="sceneFour" class="screen" aria-label="４場面"><span class="pixel-text">４場面</span></main>
+  <main id="sceneFour" class="screen" aria-label="４場面">
+    <div class="game-stage">
+      <section class="panel status-panel"><div>おばあさん</div><div>HP：１０</div><div>STS：マンモス</div></section>
+      <img id="sceneFourImage" class="character-art" src="洗濯機ドット.jpg" alt="" hidden>
+      <section id="sceneFourStoryPanel" class="panel story-panel" aria-live="polite"></section>
+    </div>
+    <div id="sceneFourFade" class="scene-fade-cover is-opaque" aria-hidden="true"></div>
+  </main>
+  <main id="sceneFive" class="screen" aria-label="５場面">
+    <div class="game-stage"><section class="panel status-panel"><div>おばあさん</div><div>HP：１０</div><div id="sceneFiveStatus">STS：ひま</div></section>
+      <img id="sceneFiveGrandmaTwo" class="character-art" src="おばあさんドット２.jpg" alt="" hidden>
+      <img id="sceneFiveFlame" class="character-art scene-five-flame" src="おばあさん炎ドット.jpg" alt="" hidden>
+      <section id="sceneFiveStory" class="panel story-panel" aria-live="polite"></section></div>
+  </main>
+  <main id="sceneFivePhoneOne" class="screen phone-image-screen" aria-label="スマホ画面１"><img class="full-art" src="スマホ画面１画像.jpg" alt=""></main>
+  <main id="sceneFivePhoneTwo" class="screen phone-image-screen" aria-label="スマホ画面２"><img class="full-art" src="スマホ画面２画像.png" alt=""></main>
+  <main id="sceneSix" class="screen" aria-label="６場面">
+    <div class="game-stage"><section class="panel status-panel"><div>おばあさん</div><div>HP：１０</div><div>STS：リクルート</div></section>
+      <img id="sceneSixPortrait" class="character-art scene-six-portrait" alt="" hidden>
+      <section id="sceneSixStory" class="panel story-panel" aria-live="polite"></section></div>
+  </main>
+  <main id="sceneSeven" class="screen" aria-label="７場面"><span class="pixel-text">７場面</span></main>
   <main id="gameOverScreen" class="screen" aria-label="ゲームオーバー">
     <div id="gameOverTitle" class="pixel-text" hidden>ゲームオーバー</div>
     <button id="continueChoice" class="choice pixel-text" type="button" hidden>▷コンティニュー</button>
@@ -157,6 +188,8 @@
   <audio id="openingAudio" src="オープニング効果音.mp3" preload="auto"></audio>
   <audio id="titleAudio" src="タイトルBGM.mp3" preload="auto" loop></audio>
   <audio id="convenienceAudio" src="おじいさんコンビニ音源.mp3" preload="auto"></audio>
+  <audio id="despairAudio" src="絶望感.mp3" preload="auto"></audio>
+  <audio id="funkAudio" src="ファンクチューン.mp3" preload="auto"></audio>
 
   <script>
     (() => {
@@ -167,9 +200,25 @@
       const testSceneOptions = document.getElementById('testSceneOptions');
       const testReturnToTitle = document.getElementById('testReturnToTitle');
       const sceneOne = document.getElementById('sceneOne');
+      const sceneOneImage = sceneOne.querySelector('.character-art');
       const sceneTwo = document.getElementById('sceneTwo');
       const sceneThree = document.getElementById('sceneThree');
       const sceneFour = document.getElementById('sceneFour');
+      const sceneFive = document.getElementById('sceneFive');
+      const sceneSix = document.getElementById('sceneSix');
+      const sceneSeven = document.getElementById('sceneSeven');
+      const sceneSixStory = document.getElementById('sceneSixStory');
+      const sceneSixPortrait = document.getElementById('sceneSixPortrait');
+      const funkAudio = document.getElementById('funkAudio');
+      const sceneFivePhoneOne = document.getElementById('sceneFivePhoneOne');
+      const sceneFivePhoneTwo = document.getElementById('sceneFivePhoneTwo');
+      const sceneFiveStory = document.getElementById('sceneFiveStory');
+      const sceneFiveStatus = document.getElementById('sceneFiveStatus');
+      const sceneFiveGrandmaTwo = document.getElementById('sceneFiveGrandmaTwo');
+      const sceneFiveFlame = document.getElementById('sceneFiveFlame');
+      const sceneFourImage = document.getElementById('sceneFourImage');
+      const sceneFourStoryPanel = document.getElementById('sceneFourStoryPanel');
+      const sceneFourFade = document.getElementById('sceneFourFade');
       const sceneThreeImage = document.getElementById('sceneThreeImage');
       const sceneThreeStoryPanel = document.getElementById('sceneThreeStoryPanel');
       const sceneThreeStatusText = document.getElementById('sceneThreeStatusText');
@@ -190,6 +239,22 @@
       let typingAudioContext = null;
       let activeClickVoice = null;
       const convenienceAudio = document.getElementById('convenienceAudio');
+      const despairAudio = document.getElementById('despairAudio');
+      function isSceneFiveActive() {
+        return sceneFive.classList.contains('active') || sceneFivePhoneOne.classList.contains('active') || sceneFivePhoneTwo.classList.contains('active');
+      }
+      function stopDespairAudio() {
+        despairAudio.pause();
+        despairAudio.currentTime = 0;
+      }
+      function playDespairAudio() {
+        despairAudio.currentTime = 0;
+        const result = despairAudio.play();
+        if (result && typeof result.catch === 'function') result.catch(error => console.error('[音声] 絶望感の再生失敗', error));
+      }
+      [openingAudio, titleAudio, convenienceAudio].forEach(audio => audio.addEventListener('play', () => {
+        if (isSceneFiveActive()) stopDespairAudio();
+      }));
       const convenienceMessage = document.getElementById('convenienceMessage');
       const nextSceneChoice = document.getElementById('nextSceneChoice');
       const gameOverTitle = document.getElementById('gameOverTitle');
@@ -357,6 +422,7 @@
       }
       function beginSceneOne() {
         activeStoryPanel = storyPanel;
+        sceneOneImage.hidden = false;
         show(sceneOne);
         phase = 'line1';
         showNarration('「おじいさん、おじいさん、おきてくださいよ。\nもうでかけるじかんです」', () => {
@@ -483,50 +549,39 @@
           try {
             const audio = getTypingAudioContext();
             const notes = [150, 150, 150];
-            const duration = 1.44;
-            const spacing = 0.14;
+            const duration = 0.18;
+            const spacing = 0.3;
             const firstAt = audio.currentTime;
-            const reverb = audio.createConvolver();
-            const reverbBuffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.55), audio.sampleRate);
-            const reverbData = reverbBuffer.getChannelData(0);
-            for (let sample = 0; sample < reverbData.length; sample++) reverbData[sample] = (Math.random() * 2 - 1) * Math.pow(1 - sample / reverbData.length, 3);
-            reverb.buffer = reverbBuffer;
-            const reverbGain = audio.createGain();
-            reverbGain.gain.setValueAtTime(0.55, firstAt);
-            reverb.connect(reverbGain);
-            reverbGain.connect(audio.destination);
             notes.forEach((frequency, index) => {
               const startAt = firstAt + index * spacing;
               const hitScale = [1, 0.78, 0.58][index];
               const oscillator = audio.createOscillator();
               const gain = audio.createGain();
-              const noiseBuffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * 1.44), audio.sampleRate);
+              const noiseBuffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.07), audio.sampleRate);
               const noiseData = noiseBuffer.getChannelData(0);
-              for (let sample = 0; sample < noiseData.length; sample++) noiseData[sample] = (Math.random() * 2 - 1) * Math.pow(1 - sample / noiseData.length, 0.08);
+              for (let sample = 0; sample < noiseData.length; sample++) noiseData[sample] = (Math.random() * 2 - 1) * (1 - sample / noiseData.length);
               const noise = audio.createBufferSource();
               const noiseGain = audio.createGain();
               const filter = audio.createBiquadFilter();
               oscillator.type = 'square';
               oscillator.frequency.setValueAtTime(frequency, startAt);
-              gain.gain.setValueAtTime(0.1056 * hitScale, startAt);
+              gain.gain.setValueAtTime(0.066 * hitScale, startAt);
               gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
               noise.buffer = noiseBuffer;
               filter.type = 'lowpass';
               filter.frequency.setValueAtTime(900, startAt);
-              noiseGain.gain.setValueAtTime(0.24 * hitScale, startAt);
-              noiseGain.gain.exponentialRampToValueAtTime(0.001, startAt + 1.44);
+              noiseGain.gain.setValueAtTime(0.027 * hitScale, startAt);
+              noiseGain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.07);
               oscillator.connect(gain);
               gain.connect(audio.destination);
-              gain.connect(reverb);
               noise.connect(filter);
               filter.connect(noiseGain);
               noiseGain.connect(audio.destination);
-              noiseGain.connect(reverb);
               if (index === notes.length - 1) oscillator.addEventListener('ended', resolve, { once: true });
               oscillator.start(startAt);
               oscillator.stop(startAt + duration);
               noise.start(startAt);
-              noise.stop(startAt + 1.44);
+              noise.stop(startAt + 0.07);
             });
           } catch (error) {
             console.error('[音声] 建物に入る効果音の再生に失敗', error);
@@ -543,13 +598,215 @@
         });
       }
       function beginSceneFour() {
-        phase = 'scene4';
+        activeStoryPanel = sceneFourStoryPanel;
+        sceneFourImage.src = '洗濯機ドット.jpg';
+        sceneFourImage.classList.remove('peach-art');
+        sceneFourImage.style.width = '';
+        sceneFourImage.style.height = '';
+        sceneFourImage.style.left = '';
+        sceneFourImage.style.top = '';
+        sceneFourImage.style.transform = '';
+        sceneFourImage.hidden = false;
+        sceneFourStoryPanel.replaceChildren();
+        sceneFourFade.classList.add('is-opaque');
         show(sceneFour);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          sceneFourFade.classList.remove('is-opaque');
+          window.setTimeout(() => {
+            if (activeStoryPanel === sceneFourStoryPanel) showNarration('せんたくきが４つある\nどれをつかう？', showSceneFourChoices);
+          }, 1000);
+        }));
       }
+      function showSceneFourChoices() {
+        phase = 'scene4-choices';
+        activeStoryPanel.replaceChildren();
+        const list = document.createElement('div');
+        list.className = 'choice-list scene-four-washer-choices';
+        [['いちばんひだり', chooseOccupiedWasher], ['ひだりから２ばんめ', chooseOccupiedWasher], ['ひだりから３ばんめ', chooseWasherWithPeach], ['いちばんみぎ', chooseOccupiedWasher]].forEach(([label, action]) => {
+          const button = document.createElement('button');
+          button.className = 'choice pixel-text';
+          button.type = 'button';
+          button.textContent = `▷${label}`;
+          button.addEventListener('click', action);
+          list.appendChild(button);
+        });
+        activeStoryPanel.appendChild(list);
+      }
+      function chooseOccupiedWasher() {
+        showNarration('だれかがつかっているようだ', () => showNarration('どれをつかう？', showSceneFourChoices));
+      }
+      function chooseWasherWithPeach() {
+        sceneFourImage.hidden = true;
+        showNarration('おばあさんは、せんたくきのドアをあけた\nすると…', () => showNarration('なんと！', playSceneFourLevelUp));
+      }
+      function playSceneFourLevelUp() {
+        phase = 'scene4-levelup';
+        if (!prepareLevelUpAudio()) { finishSceneFourLevelUp(); return; }
+        const schedule = () => {
+          if (phase !== 'scene4-levelup') return;
+          const unit = 0.125;
+          const notes = [440, 440, 440, 440, 392, 494, 440];
+          const units = [1, 1, 1, 1, 1, 1, 8];
+          const firstAt = levelUpContext.currentTime;
+          let offset = 0;
+          notes.forEach((frequency, index) => {
+            const duration = unit * units[index];
+            const startAt = firstAt + offset;
+            const oscillator = levelUpContext.createOscillator();
+            const gain = levelUpContext.createGain();
+            oscillator.type = 'square';
+            oscillator.frequency.value = frequency;
+            gain.gain.setValueAtTime(0.055, startAt);
+            gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+            oscillator.connect(gain);
+            gain.connect(levelUpContext.destination);
+            if (index === notes.length - 1) oscillator.addEventListener('ended', finishSceneFourLevelUp, { once: true });
+            oscillator.start(startAt);
+            oscillator.stop(startAt + duration);
+            offset += duration;
+          });
+        };
+        if (levelUpContext.state === 'running') schedule();
+        else levelUpContext.resume().then(schedule).catch(error => { console.error('[音声] レベルアップ音の再生失敗', error); finishSceneFourLevelUp(); });
+      }
+      function finishSceneFourLevelUp() {
+        if (phase !== 'scene4-levelup') return;
+        sceneFourImage.src = '桃ドット.jpg';
+        sceneFourImage.hidden = false;
+        sceneFourImage.classList.add('peach-art');
+        showNarration('せんたくきのなかに、ももが１つ、おいてあるではないか！', showSceneFourPeachChoices);
+      }
+      function showSceneFourPeachChoices() {
+        phase = 'scene4-peach-choices';
+        activeStoryPanel.replaceChildren();
+        const list = document.createElement('div');
+        list.className = 'choice-list';
+        [['もってかえる', takePeach], ['だまってドアをしめる', () => enterScene(beginSceneFive)]].forEach(([label, action]) => {
+          const button = document.createElement('button');
+          button.className = 'choice pixel-text'; button.type = 'button'; button.textContent = `▷${label}`; button.addEventListener('click', action); list.appendChild(button);
+        });
+        activeStoryPanel.appendChild(list);
+      }
+      function takePeach() {
+        sceneFourImage.hidden = true;
+        showNarration('コインランドリーのせんたくきのなかに、ふしぜんにおかれたもも…\nそんなきけんなものをもちかえってはいけません', gameOver, 2000);
+      }
+      function beginSceneFive() {
+        activeStoryPanel = sceneFiveStory;
+        sceneFiveStatus.textContent = 'STS：ひま';
+        sceneFiveGrandmaTwo.hidden = true;
+        sceneFiveFlame.hidden = true;
+        sceneFiveFlame.classList.remove('visible');
+        show(sceneFive);
+        showNarration('せんたくきがあくのをまつあいだ、なにをしようか', showSceneFiveChoice);
+      }
+      function showPhoneImage(screen) {
+        if (screen === sceneFivePhoneOne) playDespairAudio();
+        if (screen === sceneFivePhoneTwo) {
+          stopDespairAudio();
+          titleAudio.pause();
+          titleAudio.currentTime = 0;
+          const music = titleAudio.play();
+          if (music && typeof music.catch === 'function') music.catch(error => console.error('[音声] タイトルBGMの再生失敗', error));
+        }
+        screen.classList.remove('visible');
+        show(screen);
+        window.setTimeout(() => requestAnimationFrame(() => screen.classList.add('visible')), screen === sceneFivePhoneTwo ? 1000 : 0);
+      }
+      function showSceneFiveChoice() {
+        phase = 'scene5-choice'; activeStoryPanel.replaceChildren();
+        const button = document.createElement('button'); button.className = 'choice pixel-text'; button.type = 'button'; button.textContent = '▷エックスをみる';
+        button.addEventListener('click', () => showNarration('おばあさんは、てなれたそうさでエックスをひらいた\nすると…', () => showPhoneImage(sceneFivePhoneOne)));
+        activeStoryPanel.appendChild(button);
+      }
+      function showSceneFiveChange() {
+        activeStoryPanel = sceneFiveStory; sceneFiveGrandmaTwo.hidden = false; sceneFiveFlame.hidden = true;
+        sceneFiveFlame.classList.remove('visible'); sceneFiveStatus.textContent = 'STS：ひま'; show(sceneFive);
+        showNarration('おばあさんのこころに、ちいさなせいぎのほのおがともった', () => {
+          sceneFiveFlame.hidden = false;
+          requestAnimationFrame(() => sceneFiveFlame.classList.add('visible'));
+          window.setTimeout(() => {
+            sceneFiveStatus.textContent = 'STS：ほのお';
+            showSceneFiveReplyChoice();
+          }, 2200);
+        }, 0);
+      }
+      function showSceneFiveReplyChoice() {
+        phase = 'scene5-reply'; activeStoryPanel.replaceChildren();
+        const button = document.createElement('button'); button.className = 'choice pixel-text'; button.type = 'button'; button.textContent = '▷リプライする';
+        button.addEventListener('click', () => showPhoneImage(sceneFivePhoneTwo)); activeStoryPanel.appendChild(button);
+      }
+      function beginSceneSix() {
+        stopDespairAudio();
+        titleAudio.pause(); titleAudio.currentTime = 0;
+        funkAudio.pause(); funkAudio.currentTime = 0;
+        sceneSixPortrait.hidden = true; sceneSixPortrait.classList.remove('visible'); sceneSixPortrait.removeAttribute('src');
+        activeStoryPanel = sceneSixStory; show(sceneSix);
+        showNarration('おばあさんは、なかまをよぶことにした', () => showNarration('だれにでんわする？', showSceneSixChoices));
+      }
+      function showSceneSixChoices() {
+        phase = 'scene6-choices'; activeStoryPanel.replaceChildren();
+        const list = document.createElement('div'); list.className = 'choice-list';
+        [['あけみ', callAkemi], ['きよC', callKiyoc], ['黒龍X冥府の使者', callBootsy]].forEach(([name, action]) => {
+          const button = document.createElement('button'); button.className = 'choice pixel-text'; button.type = 'button'; button.textContent = `▷${name}`; button.addEventListener('click', action); list.appendChild(button);
+        }); activeStoryPanel.appendChild(list);
+      }
+      function returnToCallChoices(text) {
+        funkAudio.pause(); funkAudio.currentTime = 0; sceneSixPortrait.hidden = true; sceneSixPortrait.classList.remove('visible'); sceneSixPortrait.removeAttribute('src');
+        showNarration(text, () => showNarration('だれにでんわする？', showSceneSixChoices));
+      }
+      function showRingingLines(lines, after, index = 0) {
+        showNarration(lines[index], () => {
+          if (index + 1 < lines.length) showRingingLines(lines, after, index + 1);
+          else after();
+        }, 1000);
+      }
+      function callAkemi() {
+        showRingingLines(['トゥルルル…', 'トゥルルル…', 'トゥルルル…'], () => showNarration('るすのようだ', () => showNarration('だれにでんわする？', showSceneSixChoices)));
+      }
+      function showPortraitAndNarrate(src, text, after) {
+        sceneSixPortrait.src = src; sceneSixPortrait.hidden = false; sceneSixPortrait.classList.remove('visible');
+        requestAnimationFrame(() => sceneSixPortrait.classList.add('visible'));
+        window.setTimeout(() => showNarration(text, after), 1000);
+      }
+      function callKiyoc() {
+        showRingingLines(['トゥルルル…', 'トゥル…'], () => showPortraitAndNarrate('きよCドット.png', '「…」', () => showKiyocDialogue(0)));
+      }
+      function showKiyocDialogue(index) {
+        const lines = ['「きよC？」', '「…」', '「きよC？\n　きよC、きこえる？」', '「…」', '「きよC？きよ…'];
+        if (index === lines.length - 1) {
+          showNarration(lines[index], () => returnToCallChoices('でんわはきられてしまったようだ'), 1200);
+          return;
+        }
+        showNarration(lines[index], () => showKiyocDialogue(index + 1), 1000);
+      }
+      function callBootsy() {
+        showRingingLines(['トゥル…'], () => {
+          funkAudio.currentTime = 0;
+          const playing = funkAudio.play();
+          if (playing && typeof playing.catch === 'function') playing.catch(error => console.error('[音声] ファンクチューンの再生失敗', error));
+          showPortraitAndNarrate('ブーツィー１ドット.png', '「ヘイ！カモン！チョーシどーよ！いま、ひま？サイコーじゃん！おれもいいかんじ！のみいく？」', () => showNarration('▷いっしょにおにたいじにいこう', () => showNarration('「…」', () => showNarration('「ごみーん！いまちょっとべっけんまわしてて、タスクたてこんでるかんじ？で、ワンチャンむりかもー！またこんどのみいく？」', showBootsyChoices), 1000)));
+        });
+      }
+      function showBootsyChoices() {
+        phase = 'scene6-bootsy-choices'; activeStoryPanel.replaceChildren();
+        const list = document.createElement('div'); list.className = 'choice-list';
+        [['きびだんごあげるから', () => showNarration('「まじうける！！サイコー！」', () => returnToCallChoices('でんわはきられてしまったようだ'), 1000)], ['すしおごるから', () => showNarration('「サイコーじゃん！すぐいく？トツする？おにんとこ？それか、さきすしいっちゃう？いってからいく？まず、すしいって、そのあとおに？おにはあしたでもいっか？だめかー！OK、サイコー、すぐむかうわー！」', () => { funkAudio.pause(); funkAudio.currentTime = 0; show(sceneSeven); })]].forEach(([label, action]) => {
+          const button = document.createElement('button'); button.className = 'choice pixel-text'; button.type = 'button'; button.textContent = `▷${label}`; button.addEventListener('click', action); list.appendChild(button);
+        }); activeStoryPanel.appendChild(list);
+      }
+      sceneSixStory.addEventListener('pointerdown', handleStoryPointerDown);
+      sceneFivePhoneOne.addEventListener('pointerdown', showSceneFiveChange);
+      sceneFivePhoneTwo.addEventListener('pointerdown', () => {
+        enterScene(beginSceneSix);
+      });
       const sceneRegistry = [
         { number: 1, displayName: '１場面', enter: beginSceneOne },
         { number: 2, displayName: '２場面', enter: beginSceneTwo },
         { number: 3, displayName: '３場面', enter: beginSceneThree }
+        ,{ number: 4, displayName: '４場面', enter: beginSceneFour },
+        { number: 5, displayName: '５場面', enter: beginSceneFive },
+        { number: 6, displayName: '６場面', enter: beginSceneSix }
       ];
       function startTestScene(sceneNumber) {
         const scene = sceneRegistry.find(item => item.number === sceneNumber);
@@ -654,6 +911,7 @@
         showNarration('おばあさんのふっきんがわれた', null, null, playLevelUp);
       }
       function chooseMountain() {
+        sceneOneImage.hidden = true;
         phase = 'mountain';
         showNarration('おじいさんは、やまでそうなんしてしまった', gameOver, 2000);
       }
@@ -738,10 +996,13 @@
         if (phase === 'typing') { event.preventDefault(); finishNarration(); return; }
         if (phase === 'ready' && typeof nextAction === 'function') { event.preventDefault(); const action = nextAction; nextAction = null; action(); return; }
         if (phase === 'levelup-ready') { event.preventDefault(); enterScene(beginSceneThree); return; }
+        if (phase === 'scene5-flame-ready') { event.preventDefault(); showSceneFiveReplyChoice(); return; }
       }
       storyPanel.addEventListener('pointerdown', handleStoryPointerDown);
       sceneTwoStoryPanel.addEventListener('pointerdown', handleStoryPointerDown);
       sceneThreeStoryPanel.addEventListener('pointerdown', handleStoryPointerDown);
+      sceneFourStoryPanel.addEventListener('pointerdown', handleStoryPointerDown);
+      sceneFiveStory.addEventListener('pointerdown', handleStoryPointerDown);
       convenienceAudio.addEventListener('error', handleConvenienceAudioError);
       nextSceneChoice.addEventListener('click', () => {
         window.clearTimeout(convenienceMessageTimer);
