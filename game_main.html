@@ -46,7 +46,6 @@
     .phone-image-screen.visible { opacity: 1; }
     .scene-six-portrait { opacity: 0; transition: opacity 1s linear; }
     .scene-six-portrait.visible { opacity: 1; }
-    .scene-six-contact-x { font-size: 1.2em; }
     #sceneSixPortrait { left: 6%; top: 25%; width: 88%; height: 42%; }
     .choice-list { display: flex; flex-direction: column; gap: 10%; }
     .choice-heading { margin-bottom: 0.45em; }
@@ -783,16 +782,9 @@
       function showSceneSixChoices() {
         phase = 'scene6-choices'; activeStoryPanel.replaceChildren();
         const list = document.createElement('div'); list.className = 'choice-list';
-        [['あけみ', callAkemi], ['きよC', callKiyoc], ['黒龍X冥府の使者', callBootsy]].forEach(([name, action]) => {
+        [['あけみ', callAkemi], ['きよC', callKiyoc], ['黒龍～冥府の使者', callBootsy]].forEach(([name, action]) => {
           const button = document.createElement('button'); button.className = 'choice pixel-text'; button.type = 'button';
-          if (name === '黒龍X冥府の使者') {
-            button.append('▷黒龍');
-            const x = document.createElement('span'); x.className = 'scene-six-contact-x'; x.textContent = 'X';
-            button.append(x, '冥府の使者');
-          } else {
-            button.textContent = `▷${name}`;
-          }
-          button.addEventListener('click', action); list.appendChild(button);
+          button.textContent = `▷${name}`; button.addEventListener('click', action); list.appendChild(button);
         }); activeStoryPanel.appendChild(list);
       }
       function returnToCallChoices(text) {
