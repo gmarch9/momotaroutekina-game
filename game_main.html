@@ -279,6 +279,9 @@
       let narrationCompleteAction = null;
       let levelUpContext = null;
       let gameOverTimers = [];
+      const GAME_OVER_TEXT_TO_BLACK_MS = 1000;
+      const GAME_OVER_BLACK_TO_TITLE_MS = 1000;
+      const GAME_OVER_TITLE_TO_CONTINUE_MS = 1000;
       function show(screen) {
         document.querySelectorAll('.screen').forEach(item => item.classList.remove('active'));
         screen.classList.add('active');
@@ -487,7 +490,7 @@
       }
       function chooseRiver() {
         phase = 'scene3-river';
-        showNarration('ゲリラごううでかわはぞうすいしており、おばあさんはながされてしまった', gameOver, 2000);
+        showGameOverNarration('ゲリラごううでかわはぞうすいしており、おばあさんはながされてしまった');
       }
       function chooseLaundry() {
         phase = 'scene3-laundry-line';
@@ -569,13 +572,13 @@
               const filter = audio.createBiquadFilter();
               oscillator.type = 'square';
               oscillator.frequency.setValueAtTime(frequency, startAt);
-              gain.gain.setValueAtTime(0.11154 * hitScale, startAt);
-              gain.gain.exponentialRampToValueAtTime(0.0013, startAt + duration);
+              gain.gain.setValueAtTime(0.145002 * hitScale, startAt);
+              gain.gain.exponentialRampToValueAtTime(0.00169, startAt + duration);
               noise.buffer = noiseBuffer;
               filter.type = 'lowpass';
               filter.frequency.setValueAtTime(900, startAt);
-              noiseGain.gain.setValueAtTime(0.04563 * hitScale, startAt);
-              noiseGain.gain.exponentialRampToValueAtTime(0.0013, startAt + 0.07);
+              noiseGain.gain.setValueAtTime(0.059319 * hitScale, startAt);
+              noiseGain.gain.exponentialRampToValueAtTime(0.00169, startAt + 0.07);
               oscillator.connect(gain);
               gain.connect(audio.destination);
               noise.connect(filter);
@@ -660,8 +663,8 @@
             const gain = levelUpContext.createGain();
             oscillator.type = 'square';
             oscillator.frequency.value = frequency;
-            gain.gain.setValueAtTime(0.09295, startAt);
-            gain.gain.exponentialRampToValueAtTime(0.0013, startAt + duration);
+            gain.gain.setValueAtTime(0.120835, startAt);
+            gain.gain.exponentialRampToValueAtTime(0.00169, startAt + duration);
             oscillator.connect(gain);
             gain.connect(levelUpContext.destination);
             if (index === notes.length - 1) oscillator.addEventListener('ended', finishSceneFourLevelUp, { once: true });
@@ -693,7 +696,7 @@
       }
       function takePeach() {
         sceneFourImage.hidden = true;
-        showNarration('コインランドリーのせんたくきのなかに、ふしぜんにおかれたもも…\nそんなきけんなものをもちかえってはいけません', gameOver, 2000);
+        showGameOverNarration('コインランドリーのせんたくきのなかに、ふしぜんにおかれたもも…\nそんなきけんなものをもちかえってはいけません');
       }
       function beginSceneFive() {
         activeStoryPanel = sceneFiveStory;
@@ -763,7 +766,7 @@
         showNarration(lines[index], () => {
           if (index + 1 < lines.length) showRingingLines(lines, after, index + 1);
           else after();
-        }, 0);
+        }, 1000);
       }
       function callAkemi() {
         showRingingLines(['トゥルルル…', 'トゥルルル…', 'トゥルルル…'], () => showNarration('るすのようだ', () => showNarration('だれにでんわする？', showSceneSixChoices)));
@@ -779,7 +782,7 @@
       function showKiyocDialogue(index) {
         const lines = ['「きよC？」', '「…」', '「きよC？\n　きよC、きこえる？」', '「…」', '「きよC？きよ…」'];
         if (index === lines.length - 1) {
-          showNarration(lines[index], () => returnToCallChoices('でんわはきられてしまったようだ'), 0);
+          showNarration(lines[index], () => returnToCallChoices('でんわはきられてしまったようだ'), 1000);
           return;
         }
         showNarration(lines[index], () => showKiyocDialogue(index + 1));
@@ -893,8 +896,8 @@
             const gain = levelUpContext.createGain();
             oscillator.type = 'square';
             oscillator.frequency.value = frequency;
-            gain.gain.setValueAtTime(0.09295, startAt);
-            gain.gain.exponentialRampToValueAtTime(0.0013, startAt + duration);
+            gain.gain.setValueAtTime(0.120835, startAt);
+            gain.gain.exponentialRampToValueAtTime(0.00169, startAt + duration);
             oscillator.connect(gain);
             gain.connect(levelUpContext.destination);
             if (index === notes.length - 1) oscillator.addEventListener('ended', finishWorkoutSound, { once: true });
@@ -917,7 +920,13 @@
       function chooseMountain() {
         sceneOneImage.hidden = true;
         phase = 'mountain';
-        showNarration('おじいさんは、やまでそうなんしてしまった', gameOver, 2000);
+        showGameOverNarration('おじいさんは、やまでそうなんしてしまった');
+      }
+      function showGameOverNarration(text) {
+        showNarration(text, null, null, () => {
+          gameOverTimers.forEach(window.clearTimeout);
+          gameOverTimers = [window.setTimeout(gameOver, GAME_OVER_TEXT_TO_BLACK_MS)];
+        });
       }
       function gameOver() {
         phase = 'gameover';
@@ -927,8 +936,8 @@
         gameOverTimers.forEach(window.clearTimeout);
         gameOverTimers = [window.setTimeout(() => {
           gameOverTitle.hidden = false;
-          gameOverTimers.push(window.setTimeout(() => { continueChoice.hidden = false; }, 2000));
-        }, 1000)];
+          gameOverTimers.push(window.setTimeout(() => { continueChoice.hidden = false; }, GAME_OVER_TITLE_TO_CONTINUE_MS));
+        }, GAME_OVER_BLACK_TO_TITLE_MS)];
       }
       function chooseConvenience() {
         phase = 'convenience';
