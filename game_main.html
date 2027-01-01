@@ -13,7 +13,11 @@
       font-weight: 400;
       font-display: block;
     }
-    :root { --game-text-size: clamp(8px, min(3.2vw, 3.2vh), 12px); }
+    :root {
+      --game-text-base-size: clamp(8px, min(3.2vw, 3.2vh), 12px);
+      --game-text-scale: 1.2;
+      --game-text-size: calc(var(--game-text-base-size) * var(--game-text-scale));
+    }
     * { box-sizing: border-box; }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
     body { color: #fff; font-family: PixelMplus10-Regular, sans-serif; }
@@ -30,13 +34,19 @@
     #sceneThreeImage { left: 6%; top: 25%; width: 88%; height: 42%; }
     #sceneFourImage { left: 11%; top: 27%; width: 78%; height: 38%; }
     #sceneFourImage.peach-art { left: 50%; top: 32%; width: 24%; height: 26%; transform: translateX(-50%); }
-    .scene-four-washer-choices { transform: translateY(-0.75em); }
+    .scene-four-washer-choices {
+      --scene-four-choice-scale: 1.1;
+      --game-text-size: calc(var(--game-text-base-size) * var(--scene-four-choice-scale));
+      transform: translateY(-0.75em);
+    }
+    .scene-four-washer-choices.use-base-size { --scene-four-choice-scale: 1; }
     .scene-five-flame { opacity: 0; transition: opacity 1.2s linear; }
     .scene-five-flame.visible { opacity: 1; }
     .phone-image-screen { opacity: 0; transition: opacity 0.6s linear; }
     .phone-image-screen.visible { opacity: 1; }
     .scene-six-portrait { opacity: 0; transition: opacity 1s linear; }
     .scene-six-portrait.visible { opacity: 1; }
+    .scene-six-contact-x { font-size: 1.2em; }
     #sceneSixPortrait { left: 6%; top: 25%; width: 88%; height: 42%; }
     .choice-list { display: flex; flex-direction: column; gap: 10%; }
     .choice-heading { margin-bottom: 0.45em; }
@@ -303,7 +313,7 @@
       function showTitle() {
         show(titleScreen);
         reportAudio('タイトルBGM', titleAudio.play());
-        window.setTimeout(() => { continueButton.hidden = false; }, 9000);
+        window.setTimeout(() => { continueButton.hidden = false; }, 7000);
       }
       function getTypingAudioContext() {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -375,6 +385,9 @@
       document.addEventListener('pointerdown', handleGlobalPointerDown, true);
       function updateStory() {
         activeStoryPanel.textContent = chars.slice(0, shown).join('');
+        if (activeStoryPanel.scrollHeight > activeStoryPanel.clientHeight) {
+          activeStoryPanel.scrollTop = activeStoryPanel.scrollHeight;
+        }
       }
       let nextAction = null;
       function completeNarration() {
@@ -414,6 +427,7 @@
         nextAction = after;
         narrationCompleteAction = onComplete;
         activeStoryPanel.replaceChildren();
+        activeStoryPanel.scrollTop = 0;
         typeNext();
       }
       function enterScene(sceneEntry) {
@@ -627,6 +641,7 @@
       function showSceneFourChoices() {
         phase = 'scene4-choices';
         activeStoryPanel.replaceChildren();
+        activeStoryPanel.scrollTop = 0;
         const list = document.createElement('div');
         list.className = 'choice-list scene-four-washer-choices';
         [['いちばんひだり', chooseOccupiedWasher], ['ひだりから２ばんめ', chooseOccupiedWasher], ['ひだりから３ばんめ', chooseWasherWithPeach], ['いちばんみぎ', chooseOccupiedWasher]].forEach(([label, action]) => {
@@ -638,6 +653,18 @@
           list.appendChild(button);
         });
         activeStoryPanel.appendChild(list);
+        const fitsInsideStoryFrame = () => {
+          const frame = activeStoryPanel.getBoundingClientRect();
+          const style = getComputedStyle(activeStoryPanel);
+          const top = frame.top + parseFloat(style.borderTopWidth);
+          const bottom = frame.bottom - parseFloat(style.borderBottomWidth);
+          return Array.from(list.children).every(button => {
+            const rect = button.getBoundingClientRect();
+            return rect.top >= top && rect.bottom <= bottom;
+          });
+        };
+        if (!fitsInsideStoryFrame()) list.classList.add('use-base-size');
+        if (!fitsInsideStoryFrame()) console.warn('[表示] 第4場面の洗濯機選択肢が1.0倍でも枠からはみ出しています');
       }
       function chooseOccupiedWasher() {
         showNarration('だれかがつかっているようだ', () => showNarration('どれをつかう？', showSceneFourChoices));
@@ -705,7 +732,7 @@
         sceneFiveFlame.hidden = true;
         sceneFiveFlame.classList.remove('visible');
         show(sceneFive);
-        showNarration('せんたくきがあくのをまつあいだ、なにをしようか', showSceneFiveChoice);
+        showNarration('せんたくきがあくのをまつあいだ、なにをしようか…', showSceneFiveChoice);
       }
       function showPhoneImage(screen) {
         if (screen === sceneFivePhoneOne) playDespairAudio();
@@ -718,7 +745,7 @@
         }
         screen.classList.remove('visible');
         show(screen);
-        window.setTimeout(() => requestAnimationFrame(() => screen.classList.add('visible')), screen === sceneFivePhoneTwo ? 1000 : 0);
+        window.setTimeout(() => requestAnimationFrame(() => screen.classList.add('visible')), 0);
       }
       function showSceneFiveChoice() {
         phase = 'scene5-choice'; activeStoryPanel.replaceChildren();
@@ -731,11 +758,13 @@
         sceneFiveFlame.classList.remove('visible'); sceneFiveStatus.textContent = 'STS：ひま'; show(sceneFive);
         showNarration('おばあさんのこころに、ちいさなせいぎのほのおがともった', () => {
           sceneFiveFlame.hidden = false;
-          requestAnimationFrame(() => sceneFiveFlame.classList.add('visible'));
-          window.setTimeout(() => {
-            sceneFiveStatus.textContent = 'STS：ほのお';
-            showSceneFiveReplyChoice();
-          }, 2200);
+          requestAnimationFrame(() => {
+            sceneFiveFlame.classList.add('visible');
+            window.setTimeout(() => {
+              sceneFiveStatus.textContent = 'STS：ほのお';
+              window.setTimeout(showSceneFiveReplyChoice, 1000);
+            }, 1200);
+          });
         }, 0);
       }
       function showSceneFiveReplyChoice() {
@@ -755,7 +784,15 @@
         phase = 'scene6-choices'; activeStoryPanel.replaceChildren();
         const list = document.createElement('div'); list.className = 'choice-list';
         [['あけみ', callAkemi], ['きよC', callKiyoc], ['黒龍X冥府の使者', callBootsy]].forEach(([name, action]) => {
-          const button = document.createElement('button'); button.className = 'choice pixel-text'; button.type = 'button'; button.textContent = `▷${name}`; button.addEventListener('click', action); list.appendChild(button);
+          const button = document.createElement('button'); button.className = 'choice pixel-text'; button.type = 'button';
+          if (name === '黒龍X冥府の使者') {
+            button.append('▷黒龍');
+            const x = document.createElement('span'); x.className = 'scene-six-contact-x'; x.textContent = 'X';
+            button.append(x, '冥府の使者');
+          } else {
+            button.textContent = `▷${name}`;
+          }
+          button.addEventListener('click', action); list.appendChild(button);
         }); activeStoryPanel.appendChild(list);
       }
       function returnToCallChoices(text) {
