@@ -234,12 +234,16 @@
       const storyPanel = document.getElementById('storyPanel');
       let activeStoryPanel = storyPanel;
       const titleAudio = document.getElementById('titleAudio');
-      titleAudio.volume = 0.6;
+      titleAudio.volume = 0.48;
       const openingAudio = document.getElementById('openingAudio');
+      openingAudio.volume = 0.8;
       let typingAudioContext = null;
       let activeClickVoice = null;
       const convenienceAudio = document.getElementById('convenienceAudio');
       const despairAudio = document.getElementById('despairAudio');
+      convenienceAudio.volume = 0.8;
+      despairAudio.volume = 0.8;
+      funkAudio.volume = 0.8;
       function isSceneFiveActive() {
         return sceneFive.classList.contains('active') || sceneFivePhoneOne.classList.contains('active') || sceneFivePhoneTwo.classList.contains('active');
       }
@@ -317,8 +321,8 @@
           const duration = 0.035;
           oscillator.type = 'square';
           oscillator.frequency.value = 520 + (characterIndex % 4) * 55;
-          gain.gain.setValueAtTime(0.064, startAt);
-          gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+          gain.gain.setValueAtTime(0.10816, startAt);
+          gain.gain.exponentialRampToValueAtTime(0.0013, startAt + duration);
           oscillator.connect(gain);
           gain.connect(audio.destination);
           oscillator.start(startAt);
@@ -342,8 +346,8 @@
           const duration = 0.028;
           oscillator.type = 'square';
           oscillator.frequency.setValueAtTime(1200, startAt);
-          gain.gain.setValueAtTime(0.05, startAt);
-          gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+          gain.gain.setValueAtTime(0.0845, startAt);
+          gain.gain.exponentialRampToValueAtTime(0.0013, startAt + duration);
           oscillator.connect(gain);
           gain.connect(audio.destination);
           activeClickVoice = { oscillator, gain };
@@ -565,13 +569,13 @@
               const filter = audio.createBiquadFilter();
               oscillator.type = 'square';
               oscillator.frequency.setValueAtTime(frequency, startAt);
-              gain.gain.setValueAtTime(0.066 * hitScale, startAt);
-              gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+              gain.gain.setValueAtTime(0.11154 * hitScale, startAt);
+              gain.gain.exponentialRampToValueAtTime(0.0013, startAt + duration);
               noise.buffer = noiseBuffer;
               filter.type = 'lowpass';
               filter.frequency.setValueAtTime(900, startAt);
-              noiseGain.gain.setValueAtTime(0.027 * hitScale, startAt);
-              noiseGain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.07);
+              noiseGain.gain.setValueAtTime(0.04563 * hitScale, startAt);
+              noiseGain.gain.exponentialRampToValueAtTime(0.0013, startAt + 0.07);
               oscillator.connect(gain);
               gain.connect(audio.destination);
               noise.connect(filter);
@@ -656,8 +660,8 @@
             const gain = levelUpContext.createGain();
             oscillator.type = 'square';
             oscillator.frequency.value = frequency;
-            gain.gain.setValueAtTime(0.055, startAt);
-            gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+            gain.gain.setValueAtTime(0.09295, startAt);
+            gain.gain.exponentialRampToValueAtTime(0.0013, startAt + duration);
             oscillator.connect(gain);
             gain.connect(levelUpContext.destination);
             if (index === notes.length - 1) oscillator.addEventListener('ended', finishSceneFourLevelUp, { once: true });
@@ -759,7 +763,7 @@
         showNarration(lines[index], () => {
           if (index + 1 < lines.length) showRingingLines(lines, after, index + 1);
           else after();
-        }, 1000);
+        }, 0);
       }
       function callAkemi() {
         showRingingLines(['トゥルルル…', 'トゥルルル…', 'トゥルルル…'], () => showNarration('るすのようだ', () => showNarration('だれにでんわする？', showSceneSixChoices)));
@@ -773,12 +777,12 @@
         showRingingLines(['トゥルルル…', 'トゥル…'], () => showPortraitAndNarrate('きよCドット.png', '「…」', () => showKiyocDialogue(0)));
       }
       function showKiyocDialogue(index) {
-        const lines = ['「きよC？」', '「…」', '「きよC？\n　きよC、きこえる？」', '「…」', '「きよC？きよ…'];
+        const lines = ['「きよC？」', '「…」', '「きよC？\n　きよC、きこえる？」', '「…」', '「きよC？きよ…」'];
         if (index === lines.length - 1) {
-          showNarration(lines[index], () => returnToCallChoices('でんわはきられてしまったようだ'), 1200);
+          showNarration(lines[index], () => returnToCallChoices('でんわはきられてしまったようだ'), 0);
           return;
         }
-        showNarration(lines[index], () => showKiyocDialogue(index + 1), 1000);
+        showNarration(lines[index], () => showKiyocDialogue(index + 1));
       }
       function callBootsy() {
         showRingingLines(['トゥル…'], () => {
@@ -889,8 +893,8 @@
             const gain = levelUpContext.createGain();
             oscillator.type = 'square';
             oscillator.frequency.value = frequency;
-            gain.gain.setValueAtTime(0.055, startAt);
-            gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+            gain.gain.setValueAtTime(0.09295, startAt);
+            gain.gain.exponentialRampToValueAtTime(0.0013, startAt + duration);
             oscillator.connect(gain);
             gain.connect(levelUpContext.destination);
             if (index === notes.length - 1) oscillator.addEventListener('ended', finishWorkoutSound, { once: true });
